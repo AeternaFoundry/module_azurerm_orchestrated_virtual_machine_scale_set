@@ -398,6 +398,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        (length(trimspace(v.name)) > 0) && (length(v.name) >= 1 && length(v.name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", v.name))) && (can(regex("^[a-zA-Z0-9]", v.name))) && (can(regex("\\w$", v.name))) && (!can(regex("^\\d+$", v.name)))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 80 characters; may only contain alphanumeric characters, dots, dashes and underscores; must begin with an alphanumeric character; must end with an alphanumeric character or underscore; cannot contain only numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -418,6 +426,22 @@ EOT
       )
     ])
     error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_api_version == null || (contains(["2022-11-01", "2020-11-01"], v.network_api_version))
+      )
+    ])
+    error_message = "must be one of: 2022-11-01, 2020-11-01"
   }
   validation {
     condition = alltrue([
@@ -446,6 +470,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.public_ip_address == null || alltrue([for item in item.public_ip_address : (item.domain_name_label == null || (can(regex("^[a-z][a-z0-9-]{1,24}[a-z0-9]$", item.domain_name_label))))]))]))])
+      )
+    ])
+    error_message = "[from validate.OrchestratedDomainNameLabel: must match ^[a-z][a-z0-9-]{1,24}[a-z0-9]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.public_ip_address == null || alltrue([for item in item.public_ip_address : (item.idle_timeout_in_minutes == null || (item.idle_timeout_in_minutes >= 4 && item.idle_timeout_in_minutes <= 32))]))]))])
       )
     ])
@@ -470,6 +502,38 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.public_ip_address == null || alltrue([for item in item.public_ip_address : (item.version == null || (contains(["IPv4", "IPv6"], item.version)))]))]))])
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.version == null || (contains(["IPv4", "IPv6"], item.version)))]))])
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (item.auxiliary_mode == null || (contains(["AcceleratedConnections", "Floating"], item.auxiliary_mode)))])
+      )
+    ])
+    error_message = "must be one of: AcceleratedConnections, Floating"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (item.auxiliary_sku == null || (contains(["A8", "A4", "A1", "A2"], item.auxiliary_sku)))])
+      )
+    ])
+    error_message = "must be one of: A8, A4, A1, A2"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.network_interface == null || alltrue([for item in v.network_interface : (item.dns_servers == null || (alltrue([for x in item.dns_servers : length(x) > 0])))])
       )
     ])
@@ -482,6 +546,38 @@ EOT
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_disk == null || (contains(["None", "ReadOnly", "ReadWrite"], v.os_disk.caching))
+      )
+    ])
+    error_message = "must be one of: None, ReadOnly, ReadWrite"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_disk == null || (contains(["Premium_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS"], v.os_disk.storage_account_type))
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_disk == null || (v.os_disk.diff_disk_settings == null || (contains(["Local"], v.os_disk.diff_disk_settings.option)))
+      )
+    ])
+    error_message = "must be one of: Local"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_disk == null || (v.os_disk.diff_disk_settings == null || (v.os_disk.diff_disk_settings.placement == null || (contains(["CacheDisk", "ResourceDisk"], v.os_disk.diff_disk_settings.placement))))
+      )
+    ])
+    error_message = "must be one of: CacheDisk, ResourceDisk"
   }
   validation {
     condition = alltrue([
@@ -502,6 +598,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.sku_profile == null || (contains(["CapacityOptimized", "LowestPrice", "Prioritized"], v.sku_profile.allocation_strategy))
+      )
+    ])
+    error_message = "must be one of: CapacityOptimized, LowestPrice, Prioritized"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.sku_profile == null || (alltrue([for item in v.sku_profile.virtual_machine_size : (item.rank == null || (item.rank >= 1 && item.rank <= 3))]))
       )
     ])
@@ -518,10 +622,98 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.windows_configuration == null || ((!can(regex("\\.$", v.os_profile.windows_configuration.admin_username))) && (length(v.os_profile.windows_configuration.admin_username) >= 1 && length(v.os_profile.windows_configuration.admin_username) <= 20)))
+      )
+    ])
+    error_message = "all of: cannot end with a '.'; must be between 1 and 20 characters (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.additional_unattend_content == null || alltrue([for item in v.os_profile.windows_configuration.additional_unattend_content : (contains(["AutoLogon", "FirstLogonCommands"], item.setting))])))
+      )
+    ])
+    error_message = "must be one of: AutoLogon, FirstLogonCommands"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.windows_configuration.patch_assessment_mode))))
+      )
+    ])
+    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.patch_mode == null || (contains(["AutomaticByOS", "AutomaticByPlatform", "Manual"], v.os_profile.windows_configuration.patch_mode))))
+      )
+    ])
+    error_message = "must be one of: AutomaticByOS, AutomaticByPlatform, Manual"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.winrm_listener == null || alltrue([for item in v.os_profile.windows_configuration.winrm_listener : (contains(["Http", "Https"], item.protocol))])))
+      )
+    ])
+    error_message = "must be one of: Http, Https"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.linux_configuration == null || ((length(v.os_profile.linux_configuration.admin_username) >= 1 && length(v.os_profile.linux_configuration.admin_username) <= 64)))
+      )
+    ])
+    error_message = "all of: must be between 1 and 64 characters (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.os_profile == null || (v.os_profile.linux_configuration == null || (v.os_profile.linux_configuration.admin_ssh_key == null || alltrue([for item in v.os_profile.linux_configuration.admin_ssh_key : (length(item.username) > 0)])))
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.linux_configuration == null || (v.os_profile.linux_configuration.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.linux_configuration.patch_assessment_mode))))
+      )
+    ])
+    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.os_profile == null || (v.os_profile.linux_configuration == null || (v.os_profile.linux_configuration.patch_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.linux_configuration.patch_mode))))
+      )
+    ])
+    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.automatic_instance_repair == null || (v.automatic_instance_repair.action == null || (contains(["Reimage", "Replace", "Restart"], v.automatic_instance_repair.action)))
+      )
+    ])
+    error_message = "must be one of: Reimage, Replace, Restart"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.data_disk == null || alltrue([for item in v.data_disk : (contains(["None", "ReadOnly", "ReadWrite"], item.caching))])
+      )
+    ])
+    error_message = "must be one of: None, ReadOnly, ReadWrite"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.data_disk == null || alltrue([for item in v.data_disk : (item.create_option == null || (contains(["Empty", "FromImage"], item.create_option)))])
+      )
+    ])
+    error_message = "must be one of: Empty, FromImage"
   }
   validation {
     condition = alltrue([
@@ -542,6 +734,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.data_disk == null || alltrue([for item in v.data_disk : (contains(["Premium_LRS", "PremiumV2_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "UltraSSD_LRS"], item.storage_account_type))])
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, PremiumV2_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.data_disk == null || alltrue([for item in v.data_disk : (item.disk_iops_read_write == null || (item.disk_iops_read_write >= 1))])
       )
     ])
@@ -554,6 +754,14 @@ EOT
       )
     ])
     error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.eviction_policy == null || (contains(["Deallocate", "Delete"], v.eviction_policy))
+      )
+    ])
+    error_message = "must be one of: Deallocate, Delete"
   }
   validation {
     condition = alltrue([
@@ -614,10 +822,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.identity == null || (contains(["UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.license_type == null || (contains(["None", "Windows_Client", "Windows_Server"], v.license_type))
       )
     ])
     error_message = "must be one of: None, Windows_Client, Windows_Server"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.priority == null || (contains(["Regular", "Spot"], v.priority))
+      )
+    ])
+    error_message = "must be one of: Regular, Spot"
   }
   validation {
     condition = alltrue([
@@ -670,6 +894,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.upgrade_mode == null || (contains(["Automatic", "Manual", "Rolling"], v.upgrade_mode))
+      )
+    ])
+    error_message = "must be one of: Automatic, Manual, Rolling"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.user_data_base64 == null || (can(base64decode(v.user_data_base64)))
       )
     ])
@@ -691,6 +923,6 @@ EOT
     ])
     error_message = "must be between 0 and 100"
   }
-  # Note: 88 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 65 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
