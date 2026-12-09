@@ -24,8 +24,8 @@ Optional:
     - tags
     - upgrade_mode
     - user_data_base64
-    - user_data_base64_key_vault_id (alternative to user_data_base64 - read from Key Vault instead)
-    - user_data_base64_key_vault_secret_name (alternative to user_data_base64 - read from Key Vault instead)
+    - user_data_base64_key_vault_id (with user_data_base64_key_vault_secret_name, reads user_data_base64 from Key Vault instead)
+    - user_data_base64_key_vault_secret_name (with user_data_base64_key_vault_id, reads user_data_base64 from Key Vault instead)
     - zone_balance
     - zones
     - additional_capabilities (block):
@@ -166,6 +166,11 @@ Optional:
     - termination_notification (block):
         - enabled (required)
         - timeout (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -361,6 +366,12 @@ EOT
     termination_notification = optional(object({
       enabled = bool
       timeout = optional(string)
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
   }))
   validation {

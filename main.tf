@@ -302,5 +302,15 @@ resource "azurerm_orchestrated_virtual_machine_scale_set" "orchestrated_virtual_
       timeout = termination_notification.value.timeout
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
