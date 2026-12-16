@@ -10,24 +10,24 @@ resource "azurerm_orchestrated_virtual_machine_scale_set" "orchestrated_virtual_
   name                          = each.value.name
   platform_fault_domain_count   = each.value.platform_fault_domain_count
   resource_group_name           = each.value.resource_group_name
-  user_data_base64              = each.value.user_data_base64 != null ? each.value.user_data_base64 : try(data.azurerm_key_vault_secret.user_data_base64[each.key].value, null)
-  upgrade_mode                  = each.value.upgrade_mode
-  tags                          = each.value.tags
-  source_image_id               = each.value.source_image_id
-  sku_name                      = each.value.sku_name
-  single_placement_group        = each.value.single_placement_group
-  proximity_placement_group_id  = each.value.proximity_placement_group_id
-  priority                      = each.value.priority
-  max_bid_price                 = each.value.max_bid_price
-  zone_balance                  = each.value.zone_balance
-  license_type                  = each.value.license_type
-  instances                     = each.value.instances
-  extensions_time_budget        = each.value.extensions_time_budget
-  extension_operations_enabled  = each.value.extension_operations_enabled
-  eviction_policy               = each.value.eviction_policy
-  encryption_at_host_enabled    = each.value.encryption_at_host_enabled
   capacity_reservation_group_id = each.value.capacity_reservation_group_id
+  encryption_at_host_enabled    = each.value.encryption_at_host_enabled
+  eviction_policy               = each.value.eviction_policy
+  extension_operations_enabled  = each.value.extension_operations_enabled
+  extensions_time_budget        = each.value.extensions_time_budget
+  instances                     = each.value.instances
+  license_type                  = each.value.license_type
+  max_bid_price                 = each.value.max_bid_price
   network_api_version           = each.value.network_api_version
+  priority                      = each.value.priority
+  proximity_placement_group_id  = each.value.proximity_placement_group_id
+  single_placement_group        = each.value.single_placement_group
+  sku_name                      = each.value.sku_name
+  source_image_id               = each.value.source_image_id
+  tags                          = each.value.tags
+  upgrade_mode                  = each.value.upgrade_mode
+  user_data_base64              = each.value.user_data_base64 != null ? each.value.user_data_base64 : try(data.azurerm_key_vault_secret.user_data_base64[each.key].value, null)
+  zone_balance                  = each.value.zone_balance
   zones                         = each.value.zones
 
   dynamic "additional_capabilities" {

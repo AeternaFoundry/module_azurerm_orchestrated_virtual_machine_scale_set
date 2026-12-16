@@ -178,26 +178,26 @@ EOT
     name                                   = string
     platform_fault_domain_count            = number
     resource_group_name                    = string
+    capacity_reservation_group_id          = optional(string)
+    encryption_at_host_enabled             = optional(bool)
+    eviction_policy                        = optional(string)
+    extension_operations_enabled           = optional(bool)
+    extensions_time_budget                 = optional(string)
+    instances                              = optional(number)
+    license_type                           = optional(string)
+    max_bid_price                          = optional(number)
+    network_api_version                    = optional(string)
+    priority                               = optional(string)
+    proximity_placement_group_id           = optional(string)
+    single_placement_group                 = optional(bool)
+    sku_name                               = optional(string)
+    source_image_id                        = optional(string)
+    tags                                   = optional(map(string))
+    upgrade_mode                           = optional(string)
     user_data_base64                       = optional(string)
     user_data_base64_key_vault_id          = optional(string)
     user_data_base64_key_vault_secret_name = optional(string)
-    upgrade_mode                           = optional(string)
-    tags                                   = optional(map(string))
-    source_image_id                        = optional(string)
-    sku_name                               = optional(string)
-    single_placement_group                 = optional(bool)
-    proximity_placement_group_id           = optional(string)
-    priority                               = optional(string)
-    max_bid_price                          = optional(number)
     zone_balance                           = optional(bool)
-    license_type                           = optional(string)
-    instances                              = optional(number)
-    extensions_time_budget                 = optional(string)
-    extension_operations_enabled           = optional(bool)
-    eviction_policy                        = optional(string)
-    encryption_at_host_enabled             = optional(bool)
-    capacity_reservation_group_id          = optional(string)
-    network_api_version                    = optional(string)
     zones                                  = optional(set(string))
     additional_capabilities = optional(object({
       ultra_ssd_enabled = optional(bool)
@@ -409,6 +409,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        (v.user_data_base64_key_vault_id == null) == (v.user_data_base64_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both user_data_base64_key_vault_id and user_data_base64_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         (length(trimspace(v.name)) > 0) && (length(v.name) >= 1 && length(v.name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", v.name))) && (can(regex("^[a-zA-Z0-9]", v.name))) && (can(regex("\\w$", v.name))) && (!can(regex("^\\d+$", v.name)))
       )
     ])
@@ -449,10 +457,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.network_api_version == null || (contains(["2022-11-01", "2020-11-01"], v.network_api_version))
       )
     ])
-    error_message = "must be one of: 2022-11-01, 2020-11-01"
+    error_message = "must be one of: \"2022-11-01\", \"2020-11-01\""
   }
   validation {
     condition = alltrue([
@@ -469,6 +485,14 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.application_security_group_ids == null || (alltrue([for x in item.application_security_group_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))]))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -513,10 +537,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.public_ip_address == null || alltrue([for item in item.public_ip_address : (item.public_ip_prefix_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.public_ip_prefix_id))))]))]))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
         v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.public_ip_address == null || alltrue([for item in item.public_ip_address : (item.version == null || (contains(["IPv4", "IPv6"], item.version)))]))]))])
       )
     ])
-    error_message = "must be one of: IPv4, IPv6"
+    error_message = "must be one of: \"IPv4\", \"IPv6\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.subnet_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.subnet_id))))]))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -524,7 +564,7 @@ EOT
         v.network_interface == null || alltrue([for item in v.network_interface : (alltrue([for item in item.ip_configuration : (item.version == null || (contains(["IPv4", "IPv6"], item.version)))]))])
       )
     ])
-    error_message = "must be one of: IPv4, IPv6"
+    error_message = "must be one of: \"IPv4\", \"IPv6\""
   }
   validation {
     condition = alltrue([
@@ -532,7 +572,7 @@ EOT
         v.network_interface == null || alltrue([for item in v.network_interface : (item.auxiliary_mode == null || (contains(["AcceleratedConnections", "Floating"], item.auxiliary_mode)))])
       )
     ])
-    error_message = "must be one of: AcceleratedConnections, Floating"
+    error_message = "must be one of: \"AcceleratedConnections\", \"Floating\""
   }
   validation {
     condition = alltrue([
@@ -540,7 +580,7 @@ EOT
         v.network_interface == null || alltrue([for item in v.network_interface : (item.auxiliary_sku == null || (contains(["A8", "A4", "A1", "A2"], item.auxiliary_sku)))])
       )
     ])
-    error_message = "must be one of: A8, A4, A1, A2"
+    error_message = "must be one of: \"A8\", \"A4\", \"A1\", \"A2\""
   }
   validation {
     condition = alltrue([
@@ -549,6 +589,14 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.network_interface == null || alltrue([for item in v.network_interface : (item.network_security_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.network_security_group_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -564,7 +612,7 @@ EOT
         v.os_disk == null || (contains(["None", "ReadOnly", "ReadWrite"], v.os_disk.caching))
       )
     ])
-    error_message = "must be one of: None, ReadOnly, ReadWrite"
+    error_message = "must be one of: \"None\", \"ReadOnly\", \"ReadWrite\""
   }
   validation {
     condition = alltrue([
@@ -572,7 +620,7 @@ EOT
         v.os_disk == null || (contains(["Premium_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS"], v.os_disk.storage_account_type))
       )
     ])
-    error_message = "must be one of: Premium_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS"
+    error_message = "must be one of: \"Premium_LRS\", \"Premium_ZRS\", \"Standard_LRS\", \"StandardSSD_LRS\", \"StandardSSD_ZRS\""
   }
   validation {
     condition = alltrue([
@@ -580,7 +628,7 @@ EOT
         v.os_disk == null || (v.os_disk.diff_disk_settings == null || (contains(["Local"], v.os_disk.diff_disk_settings.option)))
       )
     ])
-    error_message = "must be one of: Local"
+    error_message = "must be one of: \"Local\""
   }
   validation {
     condition = alltrue([
@@ -588,7 +636,7 @@ EOT
         v.os_disk == null || (v.os_disk.diff_disk_settings == null || (v.os_disk.diff_disk_settings.placement == null || (contains(["CacheDisk", "ResourceDisk"], v.os_disk.diff_disk_settings.placement))))
       )
     ])
-    error_message = "must be one of: CacheDisk, ResourceDisk"
+    error_message = "must be one of: \"CacheDisk\", \"ResourceDisk\""
   }
   validation {
     condition = alltrue([
@@ -612,7 +660,7 @@ EOT
         v.sku_profile == null || (contains(["CapacityOptimized", "LowestPrice", "Prioritized"], v.sku_profile.allocation_strategy))
       )
     ])
-    error_message = "must be one of: CapacityOptimized, LowestPrice, Prioritized"
+    error_message = "must be one of: \"CapacityOptimized\", \"LowestPrice\", \"Prioritized\""
   }
   validation {
     condition = alltrue([
@@ -644,7 +692,7 @@ EOT
         v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.additional_unattend_content == null || alltrue([for item in v.os_profile.windows_configuration.additional_unattend_content : (contains(["AutoLogon", "FirstLogonCommands"], item.setting))])))
       )
     ])
-    error_message = "must be one of: AutoLogon, FirstLogonCommands"
+    error_message = "must be one of: \"AutoLogon\", \"FirstLogonCommands\""
   }
   validation {
     condition = alltrue([
@@ -652,7 +700,7 @@ EOT
         v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.windows_configuration.patch_assessment_mode))))
       )
     ])
-    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+    error_message = "must be one of: \"AutomaticByPlatform\", \"ImageDefault\""
   }
   validation {
     condition = alltrue([
@@ -660,7 +708,7 @@ EOT
         v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.patch_mode == null || (contains(["AutomaticByOS", "AutomaticByPlatform", "Manual"], v.os_profile.windows_configuration.patch_mode))))
       )
     ])
-    error_message = "must be one of: AutomaticByOS, AutomaticByPlatform, Manual"
+    error_message = "must be one of: \"AutomaticByOS\", \"AutomaticByPlatform\", \"Manual\""
   }
   validation {
     condition = alltrue([
@@ -668,7 +716,7 @@ EOT
         v.os_profile == null || (v.os_profile.windows_configuration == null || (v.os_profile.windows_configuration.winrm_listener == null || alltrue([for item in v.os_profile.windows_configuration.winrm_listener : (contains(["Http", "Https"], item.protocol))])))
       )
     ])
-    error_message = "must be one of: Http, Https"
+    error_message = "must be one of: \"Http\", \"Https\""
   }
   validation {
     condition = alltrue([
@@ -692,7 +740,7 @@ EOT
         v.os_profile == null || (v.os_profile.linux_configuration == null || (v.os_profile.linux_configuration.patch_assessment_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.linux_configuration.patch_assessment_mode))))
       )
     ])
-    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+    error_message = "must be one of: \"AutomaticByPlatform\", \"ImageDefault\""
   }
   validation {
     condition = alltrue([
@@ -700,7 +748,7 @@ EOT
         v.os_profile == null || (v.os_profile.linux_configuration == null || (v.os_profile.linux_configuration.patch_mode == null || (contains(["AutomaticByPlatform", "ImageDefault"], v.os_profile.linux_configuration.patch_mode))))
       )
     ])
-    error_message = "must be one of: AutomaticByPlatform, ImageDefault"
+    error_message = "must be one of: \"AutomaticByPlatform\", \"ImageDefault\""
   }
   validation {
     condition = alltrue([
@@ -708,7 +756,15 @@ EOT
         v.automatic_instance_repair == null || (v.automatic_instance_repair.action == null || (contains(["Reimage", "Replace", "Restart"], v.automatic_instance_repair.action)))
       )
     ])
-    error_message = "must be one of: Reimage, Replace, Restart"
+    error_message = "must be one of: \"Reimage\", \"Replace\", \"Restart\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.capacity_reservation_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.capacity_reservation_group_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -716,7 +772,7 @@ EOT
         v.data_disk == null || alltrue([for item in v.data_disk : (contains(["None", "ReadOnly", "ReadWrite"], item.caching))])
       )
     ])
-    error_message = "must be one of: None, ReadOnly, ReadWrite"
+    error_message = "must be one of: \"None\", \"ReadOnly\", \"ReadWrite\""
   }
   validation {
     condition = alltrue([
@@ -724,7 +780,7 @@ EOT
         v.data_disk == null || alltrue([for item in v.data_disk : (item.create_option == null || (contains(["Empty", "FromImage"], item.create_option)))])
       )
     ])
-    error_message = "must be one of: Empty, FromImage"
+    error_message = "must be one of: \"Empty\", \"FromImage\""
   }
   validation {
     condition = alltrue([
@@ -748,7 +804,7 @@ EOT
         v.data_disk == null || alltrue([for item in v.data_disk : (contains(["Premium_LRS", "PremiumV2_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "UltraSSD_LRS"], item.storage_account_type))])
       )
     ])
-    error_message = "must be one of: Premium_LRS, PremiumV2_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS"
+    error_message = "must be one of: \"Premium_LRS\", \"PremiumV2_LRS\", \"Premium_ZRS\", \"Standard_LRS\", \"StandardSSD_LRS\", \"StandardSSD_ZRS\", \"UltraSSD_LRS\""
   }
   validation {
     condition = alltrue([
@@ -772,7 +828,7 @@ EOT
         v.eviction_policy == null || (contains(["Deallocate", "Delete"], v.eviction_policy))
       )
     ])
-    error_message = "must be one of: Deallocate, Delete"
+    error_message = "must be one of: \"Deallocate\", \"Delete\""
   }
   validation {
     condition = alltrue([
@@ -836,7 +892,15 @@ EOT
         v.identity == null || (contains(["UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned"
+    error_message = "must be one of: \"UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.identity == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -844,7 +908,7 @@ EOT
         v.license_type == null || (contains(["None", "Windows_Client", "Windows_Server"], v.license_type))
       )
     ])
-    error_message = "must be one of: None, Windows_Client, Windows_Server"
+    error_message = "must be one of: \"None\", \"Windows_Client\", \"Windows_Server\""
   }
   validation {
     condition = alltrue([
@@ -852,7 +916,15 @@ EOT
         v.priority == null || (contains(["Regular", "Spot"], v.priority))
       )
     ])
-    error_message = "must be one of: Regular, Spot"
+    error_message = "must be one of: \"Regular\", \"Spot\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.orchestrated_virtual_machine_scale_sets : (
+        v.proximity_placement_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.proximity_placement_group_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -908,7 +980,7 @@ EOT
         v.upgrade_mode == null || (contains(["Automatic", "Manual", "Rolling"], v.upgrade_mode))
       )
     ])
-    error_message = "must be one of: Automatic, Manual, Rolling"
+    error_message = "must be one of: \"Automatic\", \"Manual\", \"Rolling\""
   }
   validation {
     condition = alltrue([
@@ -934,6 +1006,6 @@ EOT
     ])
     error_message = "must be between 0 and 100"
   }
-  # Note: 65 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 50 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
